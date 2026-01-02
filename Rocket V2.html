@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rocket League HTML</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Arial Black', Arial, sans-serif;
+            color: white;
+        }
+        #gameContainer {
+            position: relative;
+        }
+        #gameCanvas {
+            border: 4px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            background: #2d5016;
+        }
+        .menu-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px 50px;
+            border-radius: 20px;
+            text-align: center;
+            border: 4px solid #f39c12;
+            box-shadow: 0 0 50px rgba(243, 156, 18, 0.5);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        h1 { font-size: 56px; margin: 0 0 15px 0; color: #f39c12; }
+        h2 { font-size: 28px; margin: 0 0 15px 0; color: #f39c12; }
+        h3 { font-size: 18px; margin: 15px 0 8px 0; color: #fff; }
+        button {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border: none;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 12px 35px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 6px;
+            box-shadow: 0 5px 20px rgba(243, 156, 18, 0.4);
+            transition: all 0.3s;
+        }
+        button:hover { transform: scale(1.05); }
+        .color-picker { display: flex; justify-content: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+        .color-option {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .color-option.selected { border-color: #f39c12; box-shadow: 0 0 15px rgba(243, 156, 18, 0.8); }
+        .body-type, .sticker-option {
+            display: inline-block;
+            margin: 6px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .body-type.selected, .sticker-option.selected {
+            border-color: #f39c12;
+            background: rgba(243, 156, 18, 0.3);
+        }
+        .preview-car { margin: 15px auto; padding: 20px; background: rgba(45, 80, 22, 0.5); border-radius: 15px; }
+        .back-button { background: linear-gradient(135deg, #95a5a6, #7f8c8d); font-size: 16px; }
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 48px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+            z-index: 10;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="mainMenu" class="menu-screen">
+            <h1>🚗 ROCKET LEAGUE 🚗</h1>
+            <button onclick="startGame(false)">1 JOUEUR</button>
+            <button onclick="startGame(true)">2 JOUEURS</button>
+            <button onclick="showCustomization()">🎨 PERSONNALISER</button>
+        </div>
+
+        <div id="customizationMenu" class="menu-screen hidden">
+            <h2>🎨 PERSONNALISATION</h2>
+            
+            <h3>Couleur Principale</h3>
+            <div class="color-picker">
+                <div class="color-option selected" style="background: #3498db;" onclick="selectColor('#3498db', '#2980b9')"></div>
+                <div class="color-option" style="background: #e74c3c;" onclick="selectColor('#e74c3c', '#c0392b')"></div>
+                <div class="color-option" style="background: #2ecc71;" onclick="selectColor('#2ecc71', '#27ae60')"></div>
+                <div class="color-option" style="background: #f39c12;" onclick="selectColor('#f39c12', '#e67e22')"></div>
+                <div class="color-option" style="background: #9b59b6;" onclick="selectColor('#9b59b6', '#8e44ad')"></div>
+                <div class="color-option" style="background: #1abc9c;" onclick="selectColor('#1abc9c', '#16a085')"></div>
+                <div class="color-option" style="background: #34495e;" onclick="selectColor('#34495e', '#2c3e50')"></div>
+                <div class="color-option" style="background: #ecf0f1;" onclick="selectColor('#ecf0f1', '#bdc3c7')"></div>
+            </div>
+
+            <h3>Type de Carrosserie</h3>
+            <div>
+                <div class="body-type selected" onclick="selectBodyType('standard')">🚗 Standard</div>
+                <div class="body-type" onclick="selectBodyType('sport')">🏎️ Sport</div>
+                <div class="body-type" onclick="selectBodyType('truck')">🚙 Truck</div>
+            </div>
+
+            <h3>Stickers</h3>
+            <div>
+                <div class="sticker-option selected" onclick="selectSticker('none')">Aucun</div>
+                <div class="sticker-option" onclick="selectSticker('flames')">🔥 Flammes</div>
+                <div class="sticker-option" onclick="selectSticker('lightning')">⚡ Éclair</div>
+                <div class="sticker-option" onclick="selectSticker('stripes')">🦓 Rayures</div>
+                <div class="sticker-option" onclick="selectSticker('star')">⭐ Étoile</div>
+            </div>
+
+            <div class="preview-car">
+                <canvas id="previewCanvas" width="200" height="130"></canvas>
+            </div>
+
+            <button class="back-button" onclick="showMainMenu()">← RETOUR</button>
+        </div>
+
+        <div id="score" class="hidden">🔵 0 - 0 🔴</div>
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewCtx = previewCanvas.getContext('2d');
+
+        let gameStarted = false;
+        let twoPlayerMode = false;
+        let blueScore = 0;
+        let redScore = 0;
+        let goalScored = false;
+
+        const carCustomization = {
+            color: '#3498db',
+            colorDark: '#2980b9',
+            bodyType: 'standard',
+            sticker: 'none'
+        };
+
+        const keyBindings = {
+            player1: { forward: 'ArrowUp', backward: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', boost: ' ' },
+            player2: { forward: 'z', backward: 's', left: 'q', right: 'd', boost: 'Shift' }
+        };
+
+        const car1 = { x: 200, y: 300, width: 50, height: 30, angle: 0, speed: 0, maxSpeed: 7, acceleration: 0.25, friction: 0.96, turnSpeed: 0.06, boosting: false, boost: 100, boostDrain: 0.8, boostRecharge: 0.3 };
+        const car2 = { x: 700, y: 300, width: 50, height: 30, angle: Math.PI, speed: 0, maxSpeed: 7, acceleration: 0.25, friction: 0.96, turnSpeed: 0.06, boosting: false, boost: 100, boostDrain: 0.8, boostRecharge: 0.3 };
+        const ball = { x: 450, y: 300, radius: 20, vx: 0, vy: 0, friction: 0.985, bounceFactor: 0.75 };
+        const goals = { blue: { x: 0, y: 220, width: 15, height: 160 }, red: { x: 885, y: 220, width: 15, height: 160 } };
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === 'Escape' && gameStarted) showMainMenu(); });
+        window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+        function showMainMenu() {
+            gameStarted = false;
+            document.getElementById('mainMenu').classList.remove('hidden');
+            document.getElementById('customizationMenu').classList.add('hidden');
+            document.getElementById('score').classList.add('hidden');
+        }
+
+        function showCustomization() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('customizationMenu').classList.remove('hidden');
+            updatePreview();
+        }
+
+        function selectColor(c, cd) {
+            carCustomization.color = c;
+            carCustomization.colorDark = cd;
+            document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+            event.target.classList.add('selected');
+            updatePreview();
+        }
+
+        function selectBodyType(type) {
+            carCustomization.bodyType = type;
+            document.querySelectorAll('.body-type').forEach(el => el.classList.remove('selected'));
+            event.target.classList.add('selected');
+            updatePreview();
+        }
+
+        function selectSticker(sticker) {
+            carCustomization.sticker = sticker;
+            document.querySelectorAll('.sticker-option').forEach(el => el.classList.remove('selected'));
+            event.target.classList.add('selected');
+            updatePreview();
+        }
+
+        function updatePreview() {
+            previewCtx.fillStyle = '#2d5016';
+            previewCtx.fillRect(0, 0, 200, 130);
+            previewCtx.save();
+            previewCtx.translate(100, 65);
+            previewCtx.scale(1.5, 1.5);
+            drawCarCustom(previewCtx, { width: 50, height: 30, angle: 0, boosting: false }, carCustomization);
+            previewCtx.restore();
+        }
+
+        function startGame(twoPlayers) {
+            gameStarted = true;
+            twoPlayerMode = twoPlayers;
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('customizationMenu').classList.add('hidden');
+            document.getElementById('score').classList.remove('hidden');
+            resetGame();
+            gameLoop();
+        }
+
+        function resetGame() {
+            car1.x = 200; car1.y = 300; car1.angle = 0; car1.speed = 0; car1.boost = 100;
+            car2.x = 700; car2.y = 300; car2.angle = Math.PI; car2.speed = 0; car2.boost = 100;
+            ball.x = 450; ball.y = 300; ball.vx = 0; ball.vy = 0;
+            blueScore = 0; redScore = 0;
+            goalScored = false;
+            updateScore();
+        }
+
+        function resetAfterGoal() {
+            goalScored = true;
+            setTimeout(() => {
+                car1.x = 200; car1.y = 300; car1.speed = 0; car1.boost = 100;
+                car2.x = 700; car2.y = 300; car2.speed = 0; car2.boost = 100;
+                ball.x = 450; ball.y = 300;
+                ball.vx = (Math.random() - 0.5) * 3;
+                ball.vy = (Math.random() - 0.5) * 3;
+                goalScored = false;
+            }, 1500);
+        }
+
+        function updateCar(car, bindings) {
+            car.boosting = false;
+            if (keys[bindings.forward]) car.speed += car.acceleration;
+            if (keys[bindings.backward]) car.speed -= car.acceleration * 0.7;
+            if (keys[bindings.boost] && keys[bindings.forward] && car.boost > 0) {
+                car.speed += car.acceleration * 1.5;
+                car.boosting = true;
+                car.boost -= car.boostDrain;
+            } else {
+                car.boost += car.boostRecharge;
+                if (car.boost > 100) car.boost = 100;
+            }
+
+            const turn = car.speed >= 0 ? 1 : -1;
+            if (keys[bindings.left]) car.angle -= car.turnSpeed * (Math.abs(car.speed) / car.maxSpeed + 0.3) * turn;
+            if (keys[bindings.right]) car.angle += car.turnSpeed * (Math.abs(car.speed) / car.maxSpeed + 0.3) * turn;
+
+            car.speed = Math.max(-car.maxSpeed * 0.6, Math.min(car.maxSpeed, car.speed));
+            car.speed *= car.friction;
+            car.x += Math.cos(car.angle) * car.speed;
+            car.y += Math.sin(car.angle) * car.speed;
+
+            if (car.x < 30) car.x = 30;
+            if (car.x > 870) car.x = 870;
+            if (car.y < 30) car.y = 30;
+            if (car.y > 570) car.y = 570;
+        }
+
+        function updateBall() {
+            if (goalScored) return;
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+            ball.vx *= ball.friction;
+            ball.vy *= ball.friction;
+
+            if (ball.y - ball.radius < 10) { ball.y = ball.radius + 10; ball.vy *= -ball.bounceFactor; }
+            if (ball.y + ball.radius > 590) { ball.y = 590 - ball.radius; ball.vy *= -ball.bounceFactor; }
+
+            if (ball.x - ball.radius < 10) {
+                if (ball.y < goals.blue.y || ball.y > goals.blue.y + goals.blue.height) {
+                    ball.x = ball.radius + 10;
+                    ball.vx *= -ball.bounceFactor;
+                } else if (ball.x < 5) {
+                    redScore++;
+                    updateScore();
+                    resetAfterGoal();
+                }
+            }
+
+            if (ball.x + ball.radius > 890) {
+                if (ball.y < goals.red.y || ball.y > goals.red.y + goals.red.height) {
+                    ball.x = 890 - ball.radius;
+                    ball.vx *= -ball.bounceFactor;
+                } else if (ball.x > 895) {
+                    blueScore++;
+                    updateScore();
+                    resetAfterGoal();
+                }
+            }
+        }
+
+        function checkCarBallCollision(car) {
+            const dx = ball.x - car.x;
+            const dy = ball.y - car.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < ball.radius + 20) {
+                const angle = Math.atan2(dy, dx);
+                const force = Math.abs(car.speed) * 1.2;
+                ball.vx = Math.cos(angle) * force * 0.7 + Math.cos(car.angle) * car.speed * 0.8;
+                ball.vy = Math.sin(angle) * force * 0.7 + Math.sin(car.angle) * car.speed * 0.8;
+                const overlap = ball.radius + 20 - dist;
+                ball.x += Math.cos(angle) * (overlap + 2);
+                ball.y += Math.sin(angle) * (overlap + 2);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = `🔵 ${blueScore} - ${redScore} 🔴`;
+        }
+
+        function drawField() {
+            ctx.fillStyle = '#2d5016';
+            ctx.fillRect(0, 0, 900, 600);
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(450, 10);
+            ctx.lineTo(450, 590);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(450, 300, 60, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.lineWidth = 4;
+            ctx.strokeRect(10, 10, 880, 580);
+        }
+
+        function drawGoals() {
+            ctx.fillStyle = '#3498db';
+            ctx.fillRect(0, 220, 15, 160);
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(0, 220, 15, 160);
+            ctx.fillStyle = '#e74c3c';
+            ctx.fillRect(885, 220, 15, 160);
+            ctx.strokeRect(885, 220, 15, 160);
+        }
+
+        function drawCarCustom(c, car, custom) {
+            c.save();
+            c.translate(car.x || 0, car.y || 0);
+            c.rotate(car.angle);
+
+            const w = car.width, h = car.height;
+
+            // Carrosserie
+            if (custom.bodyType === 'sport') {
+                c.fillStyle = custom.color;
+                c.beginPath();
+                c.moveTo(-w / 2, -h / 2);
+                c.lineTo(w / 2 + 5, -h / 4);
+                c.lineTo(w / 2 + 5, h / 4);
+                c.lineTo(-w / 2, h / 2);
+                c.closePath();
+                c.fill();
+            } else if (custom.bodyType === 'truck') {
+                c.fillStyle = custom.color;
+                c.fillRect(-w / 2, -h / 2, w + 5, h);
+                c.fillStyle = custom.colorDark;
+                c.fillRect(-w / 2, -h / 3, w / 3, h * 2 / 3);
+            } else {
+                c.fillStyle = custom.color;
+                c.fillRect(-w / 2, -h / 2, w, h);
+                c.fillStyle = custom.colorDark;
+                c.fillRect(w / 4, -h / 2, w / 4, h);
+            }
+
+            // Pare-brise
+            c.fillStyle = '#34495e';
+            c.fillRect(0, -h / 4, w / 3, h / 2);
+
+            // Aileron
+            c.fillStyle = '#f39c12';
+            c.fillRect(-w / 2 - 5, -h / 3, 5, h / 1.5);
+
+            // Roues
+            c.fillStyle = '#2c3e50';
+            c.fillRect(-w / 3, -h / 2 - 5, 10, 5);
+            c.fillRect(-w / 3, h / 2, 10, 5);
+            c.fillRect(w / 3 - 10, -h / 2 - 5, 10, 5);
+            c.fillRect(w / 3 - 10, h / 2, 10, 5);
+
+            // Stickers
+            if (custom.sticker === 'flames') {
+                c.fillStyle = '#e74c3c';
+                for (let i = 0; i < 3; i++) {
+                    c.beginPath();
+                    c.moveTo(-w / 4 - i * 8, -h / 3 + i * 5);
+                    c.lineTo(-w / 4 - i * 8 - 10, -h / 3 + i * 5 - 3);
+                    c.lineTo(-w / 4 - i * 8 - 8, -h / 3 + i * 5 + 3);
+                    c.closePath();
+                    c.fill();
+                }
+            } else if (custom.sticker === 'lightning') {
+                c.strokeStyle = '#f1c40f';
+                c.lineWidth = 3;
+                c.beginPath();
+                c.moveTo(-w / 4, -h / 4);
+                c.lineTo(-w / 4 + 5, 0);
+                c.lineTo(-w / 4, h / 4);
+                c.stroke();
+            } else if (custom.sticker === 'stripes') {
+                c.strokeStyle = custom.colorDark;
+                c.lineWidth = 2;
+                for (let i = 0; i < 3; i++) {
+                    c.beginPath();
+                    c.moveTo(-w / 4 + i * 8, -h / 2);
+                    c.lineTo(-w / 4 + i * 8, h / 2);
+                    c.stroke();
+                }
+            } else if (custom.sticker === 'star') {
+                c.fillStyle = '#f1c40f';
+                c.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                    const r = i % 2 === 0 ? 6 : 3;
+                    c.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+                }
+                c.closePath();
+                c.fill();
+            }
+
+            // Boost
+            if (car.boosting) {
+                c.fillStyle = '#f39c12';
+                c.beginPath();
+                c.moveTo(-w / 2 - 5, 0);
+                c.lineTo(-w / 2 - 20, -8);
+                c.lineTo(-w / 2 - 20, 8);
+                c.closePath();
+                c.fill();
+            }
+
+            c.restore();
+        }
+
+        function drawBall() {
+            const g = ctx.createRadialGradient(ball.x - 6, ball.y - 6, 3, ball.x, ball.y, ball.radius);
+            g.addColorStop(0, '#fff');
+            g.addColorStop(0.4, '#f0f0f0');
+            g.addColorStop(1, '#999');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawBoostBar(car, x, y, label) {
+            const w = 150, h = 20;
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - 5, y - 5, w + 10, h + 10);
+            const p = car.boost / 100;
+            ctx.fillStyle = p > 0.6 ? '#2ecc71' : p > 0.3 ? '#f39c12' : '#e74c3c';
+            ctx.fillRect(x, y, w * p, h);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(label, x, y - 8);
+            ctx.textAlign = 'center';
+            ctx.fillText(Math.round(car.boost) + '%', x + w / 2, y + 14);
+        }
+
+        function gameLoop() {
+            if (!gameStarted) return;
+
+            updateCar(car1, keyBindings.player1);
+            if (twoPlayerMode) updateCar(car2, keyBindings.player2);
+            updateBall();
+            checkCarBallCollision(car1);
+            if (twoPlayerMode) checkCarBallCollision(car2);
+
+            ctx.clearRect(0, 0, 900, 600);
+            drawField();
+            drawGoals();
+            drawBall();
+            drawCarCustom(ctx, car1, carCustomization);
+            if (twoPlayerMode) drawCarCustom(ctx, car2, { color: '#e74c3c', colorDark: '#c0392b', bodyType: 'standard', sticker: 'none' });
+
+            drawBoostBar(car1, 20, 565, 'BOOST J1');
+            if (twoPlayerMode) drawBoostBar(car2, 730, 565, 'BOOST J2');
+
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
